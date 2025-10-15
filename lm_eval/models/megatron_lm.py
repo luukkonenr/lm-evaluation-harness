@@ -53,6 +53,7 @@ class MegatronLM(LM):
         initialize_megatron(args_defaults={'no_load_rng': True, 'no_load_optim': True, 'exit_on_missing_checkpoint': False}, ignore_unknown_args=True)
         GPUS_PER_NODE = 8 # This can vary between systems. Could be read from environment variables e.g. os.environ["SLURM_GPUS_PER_NODE"]
         model = get_model(model_provider, wrap_with_ddp=False)
+        print(model)
         load_checkpoint(model, None, None)
         model = model[0]
         model.eval()
