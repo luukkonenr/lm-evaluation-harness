@@ -583,6 +583,15 @@ class MegatronLMEval(LM):
     def world_size(self) -> int:
         return self._world_size
 
+    def all_gather(self, tensor):
+        return self.accelerator.gather(tensor)
+
+    def gather_object(self, obj, dst=0):
+        return self.accelerator.gather_object(obj, dst)
+
+    def barrier(self):
+        self.accelerator.wait_for_everyone()
+
     @property
     def accelerator(self):
         """Return accelerator interface for distributed operations (NeMo-style)."""
@@ -628,14 +637,15 @@ class MegatronLMEval(LM):
 
             return result
 
-        def gather_object(self, local_obj):
+        def gather_object(self, local_obj, dst=0):
             """Gather Python objects from all processes."""
             if not torch.distributed.is_initialized() or self.world_size == 1:
                 return [local_obj]
-
-            gathered_objects = [None] * self.world_size
-            torch.distributed.all_gather_object(gathered_objects, local_obj)
-            return gathered_objects
+            
+            result = [None] * self.world_size if torch.distributed.get_rank() == dst else None
+            torch.distributed.gather_object(obj=local_obj, object_gather_list=result, dst=dst)
+            return result
+ 
 
     def tok_encode(self, string: str, add_special_tokens: bool = False) -> list[int]:
         """Tokenize string."""
